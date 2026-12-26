@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Kiru Edit</string>
+    <string name="subtitle">Hapus Background • Tahap 1</string>
+    <string name="pick_photo">Pilih Foto</string>
+    <string name="change_photo">Ganti Foto</string>
+    <string name="remove_background">Hapus Background</string>
+    <string name="save_png">Simpan PNG</string>
+    <string name="tab_original">Asli</string>
+    <string name="tab_result">Transparan</string>
+    <string name="empty_title">Belum ada foto dipilih</string>
+    <string name="empty_desc">Pilih foto dari galeri, lalu tekan Hapus Background untuk menghasilkan gambar PNG transparan.</string>
+    <string name="offline_hint">Proses dilakukan langsung di HP. Internet hanya dibutuhkan sekali di awal untuk mengunduh model AI Google.</string>
+</resources>

@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Layered cutout card motif symbolizing background removal -->
+    <path
+        android:fillColor="#A7F3D0"
+        android:fillAlpha="0.4"
+        android:pathData="M34,30h34c3.3,0 6,2.7 6,6v34c0,3.3 -2.7,6 -6,6H34c-3.3,0 -6,-2.7 -6,-6V36c0,-3.3 2.7,-6 6,-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,38h32c3.3,0 6,2.7 6,6v32c0,3.3 -2.7,6 -6,6H42c-3.3,0 -6,-2.7 -6,-6V44c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Silhouette subject inside cutout frame -->
+    <path
+        android:fillColor="#0D5C56"
+        android:pathData="M58,47a7.5,7.5 0,1 1,0 15a7.5,7.5 0,1 1,0 -15z" />
+    <path
+        android:fillColor="#0D5C56"
+        android:pathData="M44,76c1.5,-7.5 6.8,-11.5 14,-11.5s12.5,4 14,11.5z" />
+    <!-- Crisp diagonal cut sparkle -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M78,24l2.2,5.8L86,32l-5.8,2.2L78,40l-2.2,-5.8L70,32l5.8,-2.2z" />
+</vector>
