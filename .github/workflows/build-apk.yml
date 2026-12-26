@@ -45,13 +45,13 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Siapkan nama file APK yang mudah dikenali
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/KiruEdit-tahap1-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/KiruEdit-tahap2-debug.apk
 
       - name: Upload APK sebagai Artifact Actions
         uses: actions/upload-artifact@v4
         with:
-          name: KiruEdit-tahap1-debug-apk
-          path: app/build/outputs/apk/debug/KiruEdit-tahap1-debug.apk
+          name: KiruEdit-tahap2-debug-apk
+          path: app/build/outputs/apk/debug/KiruEdit-tahap2-debug.apk
           retention-days: 30
 
       - name: Terbitkan APK ke halaman Releases (mudah diunduh dari HP)
@@ -59,12 +59,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="tahap1-latest"
-          APK="app/build/outputs/apk/debug/KiruEdit-tahap1-debug.apk"
+          TAG="tahap2-latest"
+          APK="app/build/outputs/apk/debug/KiruEdit-tahap2-debug.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
-              --title "Kiru Edit - Tahap 1 (Build Terbaru)" \
-              --notes "Build otomatis APK debug Tahap 1 (pilih foto, hapus background dengan ML Kit Subject Segmentation, simpan PNG transparan)."
+              --title "Kiru Edit - Tahap 2 (Build Terbaru)" \
+              --notes "Build otomatis APK debug Tahap 2: Hapus Background (ML Kit) + Perjelas Foto 2x offline (Real-ESRGAN compact BSD-3-Clause, proses per tile, progress, tombol batal, dan slider sebelum/sesudah)."
           fi

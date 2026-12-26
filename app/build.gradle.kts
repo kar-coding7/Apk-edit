@@ -13,8 +13,12 @@ android {
         applicationId = "com.kiruedit.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-tahap1"
+        versionCode = 2
+        versionName = "0.2.0-tahap2"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
 
         vectorDrawables {
             useSupportLibrary = true
@@ -45,6 +49,10 @@ android {
         compose = true
     }
 
+    androidResources {
+        noCompress += "tflite"
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -66,9 +74,13 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
 
-    // ML Kit Subject Segmentation (gratis, proses di perangkat setelah model diunduh Google Play Services)
+    // ML Kit Subject Segmentation (Tahap 1 — tetap utuh)
     implementation(libs.mlkit.subject.segmentation)
     implementation(libs.play.services.base)
+
+    // LiteRT untuk model super-resolution Real-ESRGAN compact offline (Tahap 2)
+    implementation(libs.litert)
+    implementation(libs.litert.gpu)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)

@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kiruedit.app.R
+import com.kiruedit.app.ui.components.BeforeAfterSlider
 import com.kiruedit.app.ui.components.CheckerboardBackground
 import com.kiruedit.app.ui.theme.KiruAmber
 import com.kiruedit.app.ui.theme.KiruAmberContainer
@@ -63,12 +65,15 @@ fun KiruEditScreen(
     state: MainUiState,
     onPickPhoto: () -> Unit,
     onRemoveBackground: () -> Unit,
+    onUpscale2x: () -> Unit,
+    onCancelOperation: () -> Unit,
     onSavePng: () -> Unit,
     onPreviewModeChange: (PreviewMode) -> Unit
 ) {
     val scrollState = rememberScrollState()
     val hasSource = state.sourceBitmap != null
     val hasResult = state.resultBitmap != null
+    val isUpscaled = state.resultKind == ResultKind.UPSCALED_2X && state.compareBeforeBitmap != null
 
     Column(
         modifier = Modifier
@@ -78,7 +83,7 @@ fun KiruEditScreen(
             .navigationBarsPadding()
             .verticalScroll(scrollState)
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header sederhana
         Row(
@@ -86,7 +91,7 @@ fun KiruEditScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Kiru Edit",
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -95,7 +100,7 @@ fun KiruEditScreen(
                     )
                 )
                 Text(
-                    text = "Hapus background foto jadi PNG transparan",
+                    text = "Hapus background & perjelas foto 2x",
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = KiruTextSecondary
                     )
@@ -107,7 +112,7 @@ fun KiruEditScreen(
                 color = KiruTealContainer
             ) {
                 Text(
-                    text = "Tahap 1",
+                    text = "Tahap 2",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium.copy(
                         color = KiruTeal,
@@ -117,10 +122,12 @@ fun KiruEditScreen(
             }
         }
 
-        // Toggle Asli / Transparan hanya tampil setelah background berhasil dihapus
+        // Toggle tampilan sesuai jenis hasil aktif
         AnimatedVisibility(visible = hasResult) {
             PreviewModeToggle(
                 selectedMode = state.previewMode,
+                resultKind = state.resultKind,
+                hasCompare = isUpscaled,
                 onSelect = onPreviewModeChange
             )
         }
@@ -141,41 +148,66 @@ fun KiruEditScreen(
                 if (!hasSource && !state.isBusy) {
                     EmptyPhotoPlaceholder(onPickPhoto = onPickPhoto)
                 } else {
-                    val activeBitmap = when {
-                        state.previewMode == PreviewMode.RESULT && state.resultBitmap != null -> state.resultBitmap
-                        else -> state.sourceBitmap
-                    }
+                    val showCompare = state.previewMode == PreviewMode.COMPARE &&
+                        isUpscaled &&
+                        state.compareBeforeBitmap != null &&
+                        state.resultBitmap != null
 
-                    if (state.previewMode == PreviewMode.RESULT && state.resultBitmap != null) {
-                        CheckerboardBackground(
-                            modifier = Modifier.fillMaxSize(),
-                            squareSize = 12.dp
+                    if (showCompare) {
+                        BeforeAfterSlider(
+                            beforeBitmap = state.compareBeforeBitmap!!,
+                            afterBitmap = state.resultBitmap!!
                         )
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(KiruSurfaceVariant)
-                        )
+                        val activeBitmap = when {
+                            state.previewMode == PreviewMode.RESULT && state.resultBitmap != null -> state.resultBitmap
+                            else -> state.sourceBitmap
+                        }
+                        val showCheckerboard = state.previewMode == PreviewMode.RESULT &&
+                            state.resultBitmap != null &&
+                            (state.resultKind == ResultKind.BG_REMOVED || state.resultBitmap.hasAlpha())
+
+                        if (showCheckerboard) {
+                            CheckerboardBackground(
+                                modifier = Modifier.fillMaxSize(),
+                                squareSize = 12.dp
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(KiruSurfaceVariant)
+                            )
+                        }
+
+                        if (activeBitmap != null) {
+                            val imageBitmap = remember(activeBitmap) { activeBitmap.asImageBitmap() }
+                            Image(
+                                bitmap = imageBitmap,
+                                contentDescription = when {
+                                    state.previewMode == PreviewMode.RESULT && state.resultKind == ResultKind.BG_REMOVED ->
+                                        "Hasil foto tanpa background"
+                                    state.previewMode == PreviewMode.RESULT && state.resultKind == ResultKind.UPSCALED_2X ->
+                                        "Hasil foto diperjelas 2x"
+                                    else -> "Foto asli"
+                                },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(8.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
                     }
 
-                    if (activeBitmap != null) {
-                        val imageBitmap = remember(activeBitmap) { activeBitmap.asImageBitmap() }
-                        Image(
-                            bitmap = imageBitmap,
-                            contentDescription = if (state.previewMode == PreviewMode.RESULT) {
-                                "Hasil foto tanpa background"
-                            } else {
-                                "Foto asli"
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
-
+                    // Chip ukuran piksel (menyesuaikan mode aktif)
                     if (hasSource && state.imageWidth > 0 && state.imageHeight > 0 && !state.isBusy) {
+                        val dimLabel = if (state.previewMode == PreviewMode.RESULT && state.resultWidth > 0) {
+                            "${state.resultWidth} × ${state.resultHeight} px"
+                        } else if (showCompare && state.compareBeforeBitmap != null && state.resultWidth > 0) {
+                            "${state.compareBeforeBitmap.width}×${state.compareBeforeBitmap.height} → ${state.resultWidth}×${state.resultHeight} px"
+                        } else {
+                            "${state.imageWidth} × ${state.imageHeight} px"
+                        }
                         Surface(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
@@ -184,7 +216,7 @@ fun KiruEditScreen(
                             color = Color(0xCC14211F)
                         ) {
                             Text(
-                                text = "${state.imageWidth} × ${state.imageHeight} px",
+                                text = dimLabel,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 color = Color.White,
                                 fontSize = 11.sp,
@@ -194,24 +226,39 @@ fun KiruEditScreen(
                     }
                 }
 
-                // Overlay proses agar tombol & layar tetap tenang saat AI bekerja
+                // Overlay proses + progress bar + tombol batal (untuk Stage 2)
                 if (state.isBusy) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xD9FFFFFF)),
+                            .background(Color(0xE6FFFFFF)),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp),
-                            modifier = Modifier.padding(28.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 28.dp)
                         ) {
-                            CircularProgressIndicator(
-                                color = KiruTeal,
-                                strokeWidth = 3.5.dp,
-                                modifier = Modifier.size(44.dp)
-                            )
+                            if (state.progress != null) {
+                                LinearProgressIndicator(
+                                    progress = { state.progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
+                                    color = KiruTeal,
+                                    trackColor = KiruTealContainer
+                                )
+                            } else {
+                                CircularProgressIndicator(
+                                    color = KiruTeal,
+                                    strokeWidth = 3.5.dp,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                            }
+
                             Text(
                                 text = state.busyMessage.ifBlank { "Memproses..." },
                                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -220,6 +267,20 @@ fun KiruEditScreen(
                                 ),
                                 textAlign = TextAlign.Center
                             )
+
+                            if (state.canCancel) {
+                                OutlinedButton(
+                                    onClick = onCancelOperation,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, KiruError)
+                                ) {
+                                    Text(
+                                        text = "Batal",
+                                        color = KiruError,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -272,40 +333,41 @@ fun KiruEditScreen(
             )
         }
 
-        // Tombol aksi utama
+        // Tombol Pilih/Ganti Foto
+        OutlinedButton(
+            onClick = onPickPhoto,
+            enabled = !state.isBusy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, KiruBorder)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_photo),
+                contentDescription = null,
+                tint = KiruTeal,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (hasSource) "Ganti Foto dari Galeri" else "Pilih Foto dari Galeri",
+                color = KiruTeal,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+
+        // Tombol 2 fitur utama (Tahap 1 & Tahap 2)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedButton(
-                onClick = onPickPhoto,
-                enabled = !state.isBusy,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, KiruBorder)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_photo),
-                    contentDescription = null,
-                    tint = KiruTeal,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (hasSource) "Ganti Foto" else "Pilih Foto",
-                    color = KiruTeal,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-            }
-
             Button(
                 onClick = onRemoveBackground,
                 enabled = hasSource && !state.isBusy,
                 modifier = Modifier
-                    .weight(1.2f)
+                    .weight(1f)
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -320,9 +382,36 @@ fun KiruEditScreen(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Hapus BG",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+
+            Button(
+                onClick = onUpscale2x,
+                enabled = hasSource && !state.isBusy,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF0F766E),
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFFB7CCC9),
+                    disabledContentColor = Color.White
+                )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_upscale),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Perjelas 2x",
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
@@ -350,21 +439,24 @@ fun KiruEditScreen(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Simpan PNG Transparan",
+                text = if (state.resultKind == ResultKind.UPSCALED_2X) {
+                    "Simpan Hasil 2x (PNG)"
+                } else {
+                    "Simpan PNG Transparan"
+                },
                 fontWeight = FontWeight.SemiBold
             )
         }
 
-        // Info jujur tentang status model offline
+        // Info jujur tentang proses offline & lisensi model
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
             color = KiruSurfaceVariant
         ) {
             val statusText = when (state.isModelReady) {
-                true -> "Model AI sudah siap di HP — bisa dipakai offline tanpa kuota."
-                false -> "Saat pertama kali dipakai, Google Play Services akan mengunduh model AI gratis (butuh internet sekali saja). Setelah itu bisa offline."
-                null -> "Proses dilakukan langsung di HP secara gratis, tanpa server berbayar."
+                true -> "Model Hapus BG & Real-ESRGAN compact (BSD-3-Clause) siap dipakai offline di HP."
+                else -> "Perjelas 2x (Real-ESRGAN compact, BSD-3-Clause) sudah terpasang offline. Hapus BG butuh internet sekali saja untuk unduh model Google Play Services."
             }
             Text(
                 text = statusText,
@@ -412,7 +504,7 @@ private fun EmptyPhotoPlaceholder(onPickPhoto: () -> Unit) {
         )
 
         Text(
-            text = "Pilih foto dari galeri, lalu tekan Hapus BG untuk membuat gambar PNG transparan.",
+            text = "Pilih foto dari galeri, lalu pilih Hapus BG atau Perjelas 2x langsung di HP.",
             style = MaterialTheme.typography.bodySmall.copy(
                 color = KiruTextSecondary,
                 lineHeight = 19.sp
@@ -442,6 +534,8 @@ private fun EmptyPhotoPlaceholder(onPickPhoto: () -> Unit) {
 @Composable
 private fun PreviewModeToggle(
     selectedMode: PreviewMode,
+    resultKind: ResultKind,
+    hasCompare: Boolean,
     onSelect: (PreviewMode) -> Unit
 ) {
     Surface(
@@ -461,8 +555,16 @@ private fun PreviewModeToggle(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(PreviewMode.ORIGINAL) }
             )
+            if (hasCompare) {
+                SegmentTab(
+                    label = "Bandingkan",
+                    selected = selectedMode == PreviewMode.COMPARE,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelect(PreviewMode.COMPARE) }
+                )
+            }
             SegmentTab(
-                label = "Transparan",
+                label = if (resultKind == ResultKind.UPSCALED_2X) "Hasil 2x" else "Transparan",
                 selected = selectedMode == PreviewMode.RESULT,
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(PreviewMode.RESULT) }
@@ -495,7 +597,8 @@ private fun SegmentTab(
                 style = MaterialTheme.typography.labelLarge.copy(
                     color = if (selected) KiruTeal else KiruTextSecondary,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                )
+                ),
+                maxLines = 1
             )
         }
     }

@@ -9,6 +9,7 @@ exifinterface = "1.3.7"
 mlkitSubjectSegmentation = "16.0.0-beta1"
 playServicesBase = "18.5.0"
 coroutines = "1.9.0"
+litert = "1.4.2"
 junit = "4.13.2"
 
 [libraries]
@@ -28,6 +29,8 @@ mlkit-subject-segmentation = { group = "com.google.android.gms", name = "play-se
 play-services-base = { group = "com.google.android.gms", name = "play-services-base", version.ref = "playServicesBase" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
+litert-gpu = { group = "com.google.ai.edge.litert", name = "litert-gpu", version.ref = "litert" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

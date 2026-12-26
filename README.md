@@ -2,38 +2,47 @@
 
 Aplikasi Android sederhana untuk mengedit foto dan video langsung di HP (Kotlin + Jetpack Compose, gratis, tanpa API berbayar).
 
-Saat ini proyek berada di **Tahap 1**:
-- Pilih foto dari galeri HP.
-- Hapus background otomatis menggunakan **ML Kit Subject Segmentation** (Google).
-- Lihat pratinjau **Asli** vs **Transparan** (latar kotak-kotak).
-- Simpan hasil sebagai **PNG transparan** ke folder `Pictures/KiruEdit`.
+Saat ini proyek berada di **Tahap 2**:
+- **Tahap 1 — Hapus Background** (tetap utuh): pilih foto, hapus background dengan ML Kit Subject Segmentation, simpan sebagai PNG transparan ke `Pictures/KiruEdit`.
+- **Tahap 2 — Perjelas Foto 2x (Offline)**: naikkan resolusi foto 2x memakai model ringan **Real-ESRGAN (`realesr-general-x4v3`, lisensi BSD-3-Clause)** via LiteRT, diproses per potongan (*tile* 128×128 dengan padding 8 px agar sambungan halus & hemat RAM), lengkap dengan **progress bar**, **tombol Batal**, dan **slider perbandingan Sebelum / Sesudah 2x**.
 
 ---
 
 ## Cara Unduh & Pasang APK dari HP (Tanpa PC)
 
-Setiap ada pembaruan kode di branch `main`, **GitHub Actions** akan otomatis membuat file APK.
+Setiap ada pembaruan kode di branch `main`, **GitHub Actions** otomatis membangun file APK terbaru.
 
-### Cara 1 — Paling Mudah (Lewat Halaman Releases)
-1. Buka repo ini di browser HP (Chrome): `https://github.com/kar-coding7/Apk-edit`
-2. Gulir ke bawah sampai menemukan menu **Releases** (atau buka tab **Releases**).
-3. Buka rilis **Kiru Edit - Tahap 1 (Build Terbaru)**.
-4. Ketuk file **`KiruEdit-tahap1-debug.apk`** untuk langsung mengunduh (tidak perlu ekstrak zip).
-5. Buka file APK yang sudah terunduh. Jika HP meminta izin **Instal aplikasi tidak dikenal**, aktifkan sementara untuk Chrome/File Manager, lalu tekan **Instal**.
+### Cara 1 — Paling Mudah (Halaman Releases)
+1. Buka repo ini di Chrome HP: `https://github.com/kar-coding7/Apk-edit`
+2. Buka bagian **Releases** → **Kiru Edit - Tahap 2 (Build Terbaru)**.
+3. Ketuk **`KiruEdit-tahap2-debug.apk`** untuk langsung mengunduh (tidak perlu ekstrak zip).
+4. Instal seperti biasa (bisa langsung menimpa versi Tahap 1).
 
-### Cara 2 — Lewat Tab Actions
-1. Buka tab **Actions** di repo GitHub.
-2. Pilih workflow **Build APK Kiru Edit** yang bertanda centang hijau.
-3. Gulir ke bagian **Artifacts**, lalu unduh **`KiruEdit-tahap1-debug-apk`**.
-4. File ini berbentuk `.zip` — ekstrak dulu di File Manager HP, lalu instal file `.apk` di dalamnya.
+### Cara 2 — Tab Actions
+1. Buka tab **Actions** → pilih workflow **Build APK Kiru Edit** yang bertanda hijau.
+2. Di bagian **Artifacts**, unduh **`KiruEdit-tahap2-debug-apk`**, ekstrak `.zip`, lalu instal `.apk` di dalamnya.
 
 ---
 
-## Catatan Pertama Kali Memakai Aplikasi
-- Model AI **ML Kit Subject Segmentation** berukuran kecil di APK karena file modelnya dikelola oleh **Google Play Services**.
-- Saat **pertama kali** menekan **Hapus BG**, HP perlu terhubung ke internet sekali saja agar Google Play Services mengunduh model AI.
-- Setelah terunduh, penghapusan background berjalan **langsung di HP (offline)** tanpa kuota dan tanpa mengirim foto ke server.
-- Aplikasi otomatis mengecilkan foto beresolusi sangat besar (ke maks 1280–2048 px sesuai RAM HP) supaya HP kelas menengah tetap ringan dan tidak crash karena memori penuh.
+## Cara Mengetes Tahap 2 di HP
+1. **Tes Perjelas 2x**:
+   - Pilih foto dari galeri (coba foto yang agak kecil/buram agar perbedaannya terlihat jelas).
+   - Tekan **Perjelas 2x** (bisa dicoba saat **mode pesawat / offline** karena model ~3,4 MB sudah dibundel di APK).
+   - Amati progress bar (`bagian X/Y • % • GPU/CPU`).
+   - Coba juga tekan **Batal** di tengah proses untuk memastikan berhenti dengan rapi tanpa crash.
+   - Setelah selesai, geser garis tengah pada tab **Bandingkan** untuk melihat perbedaan **Sebelum** vs **Sesudah 2x**, lalu coba tab **Asli** dan **Hasil 2x**.
+   - Tekan **Simpan Hasil 2x (PNG)** lalu cek di galeri folder `Pictures/KiruEdit`.
+2. **Tes Hapus BG (Pastikan Tidak Rusak)**:
+   - Tekan **Hapus BG** pada foto yang sama atau foto lain.
+   - Cek tab **Asli / Transparan** (kotak-kotak) dan simpan sebagai PNG transparan.
+
+---
+
+## Model & Lisensi
+- Model **Real-ESRGAN (`realesr-general-x4v3`)** berasal dari [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (versi mobile LiteRT oleh [litert-community/real-esrgan-x4v3-litert](https://huggingface.co/litert-community/real-esrgan-x4v3-litert)).
+- Lisensi: **BSD 3-Clause** — lihat [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dan `app/src/main/assets/LICENSE_REAL_ESRGAN.txt`.
+- Agar HP kelas menengah tetap aman dari memori penuh dan tidak terlalu lama, input sebelum upscale 2x dibatasi otomatis ke maks 640 / 800 / 1024 px sesuai RAM HP (hasil 2x menjadi maks 1280 / 1600 / 2048 px).
+- Aplikasi otomatis mencoba akselerasi **GPU** dan berpindah ke **CPU** jika driver GPU HP tidak mendukung.
 
 ---
 
@@ -41,7 +50,7 @@ Setiap ada pembaruan kode di branch `main`, **GitHub Actions** akan otomatis mem
 
 | Tahap | Fitur | Realistis di HP? | Catatan |
 | --- | --- | --- | --- |
-| **1** *(selesai, siap tes)* | Hapus background foto → PNG transparan | **Sangat realistis** | Cepat dan ringan. Catatan: library ML Kit Subject Segmentation masih berstatus `beta` dan butuh Google Play Services. |
-| **2** | Naikkan kualitas foto 2x (model ringan) + sebelum/sesudah | **Realistis dengan batasan** | Model Real-ESRGAN ukuran penuh terlalu berat di HP. Nanti dipakai model ringan (compact) atau pemrosesan per petak (*tiling*) dengan batas resolusi input (mis. maks 512–720 px). |
-| **3** | Hapus background video pendek + ganti warna/gambar | **Terbatas untuk video pendek** | ML Kit Subject Segmentation khusus foto diam, jadi video harus diproses frame per frame (disarankan maks 3–10 detik, 480p–720p). Di tepi rambut atau gerakan cepat mungkin terlihat sedikit berkedip (*flicker*). |
-| **4** | Naikkan kualitas video pendek + progress & batal | **Kurang realistis untuk AI berat** | Video 10 detik 30 FPS = 300 frame. Memakai AI berat per frame di HP kelas menengah bisa memakan waktu belasan menit, HP panas, dan boros baterai. Solusi realistis nanti: batasi durasi/resolusi kecil atau gunakan filter GPU/upscale ringan. |
+| **1** *(selesai)* | Hapus background foto → PNG transparan | **Sangat realistis** | Cepat dan ringan. Memakai ML Kit Subject Segmentation (beta) lewat Google Play Services. |
+| **2** *(selesai, siap tes)* | Naikkan kualitas foto 2x (Real-ESRGAN compact) + sebelum/sesudah | **Realistis dengan batasan** | Berjalan offline penuh dengan model 3,4 MB per tile. Jika HP memakai fallback CPU, proses bisa memakan waktu lebih lama daripada GPU. |
+| **3** | Hapus background video pendek + ganti warna/gambar | **Terbatas untuk video pendek** | Disarankan maks 3–10 detik, 480p–720p. Tepi objek bergerak mungkin sedikit berkedip (*flicker*). |
+| **4** | Naikkan kualitas video pendek + progress & batal | **Kurang realistis untuk AI berat** | 10 detik 30 FPS = 300 frame; memakai AI per frame di HP kelas menengah sangat lambat dan membuat HP panas. |

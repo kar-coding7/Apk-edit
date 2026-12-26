@@ -65,6 +65,8 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onRemoveBackground = viewModel::removeBackground,
+                    onUpscale2x = viewModel::upscale2x,
+                    onCancelOperation = viewModel::cancelActiveOperation,
                     onSavePng = {
                         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
                             val hasPermission = ContextCompat.checkSelfPermission(
