@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * Memuat foto dari galeri dengan aman agar tidak menyebabkan kehabisan memori (OOM)
@@ -22,23 +23,38 @@ object ImageLoader {
         val wasResized: Boolean
     )
 
+    internal fun decodeImageBounds(
+        openStream: () -> InputStream?,
+        decodeBounds: (InputStream) -> Pair<Int, Int>
+    ): Pair<Int, Int> {
+        // Lempar error hanya jika InputStream tidak bisa dibuka (null), bukan dari hasil decodeStream.
+        val input = openStream()
+            ?: throw IOException("Tidak bisa membuka foto dari galeri.")
+        val (rawWidth, rawHeight) = input.use { stream ->
+            decodeBounds(stream)
+        }
+        if (rawWidth <= 0 || rawHeight <= 0) {
+            throw IOException("Format gambar tidak didukung atau file rusak.")
+        }
+        return rawWidth to rawHeight
+    }
+
     fun loadSafely(context: Context, uri: Uri): LoadedPhoto {
         val resolver = context.contentResolver
         val maxDim = getMaxDimensionForDevice(context)
 
         // Langkah 1: baca ukuran asli tanpa memuat piksel ke RAM.
-        val boundsOptions = BitmapFactory.Options().apply {
-            inJustDecodeBounds = true
-        }
-        resolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, boundsOptions)
-        } ?: throw IOException("Tidak bisa membuka foto dari galeri.")
-
-        val rawWidth = boundsOptions.outWidth
-        val rawHeight = boundsOptions.outHeight
-        if (rawWidth <= 0 || rawHeight <= 0) {
-            throw IOException("Format gambar tidak didukung atau file rusak.")
-        }
+        // Catatan: saat inJustDecodeBounds = true, decodeStream selalu mengembalikan null.
+        val (rawWidth, rawHeight) = decodeImageBounds(
+            openStream = { resolver.openInputStream(uri) },
+            decodeBounds = { stream ->
+                val boundsOptions = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                }
+                BitmapFactory.decodeStream(stream, null, boundsOptions)
+                boundsOptions.outWidth to boundsOptions.outHeight
+            }
+        )
 
         // Langkah 2: decode dengan inSampleSize dan format ARGB_8888 (dibutuhkan ML Kit & alpha PNG).
         val sampleSize = ImageMath.calculateInSampleSize(rawWidth, rawHeight, maxDim)
@@ -47,7 +63,9 @@ object ImageLoader {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
 
-        val sampledBitmap = resolver.openInputStream(uri)?.use { stream ->
+        val decodeInput = resolver.openInputStream(uri)
+            ?: throw IOException("Tidak bisa membuka foto dari galeri.")
+        val sampledBitmap = decodeInput.use { stream ->
             BitmapFactory.decodeStream(stream, null, decodeOptions)
         } ?: throw IOException("Gagal membaca data foto.")
 
